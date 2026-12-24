@@ -25,6 +25,9 @@ test('developer mode shows exact stats, seed and the player view', async ({ page
   await page.getByRole('button', { name: 'Lock army' }).click()
   await expect(page.locator('.dev-panel')).toContainText('Seed')
   await expect(page.locator('.dev-panel')).toContainText('Morale')
+  await expect(page.locator('.dev-panel')).toContainText('playable-3')
+  await expect(page.locator('.dev-panel')).toContainText('Allow math')
+  await expect(page.locator('.dev-panel')).toContainText('Last roll')
   await expect(page.locator('.dev-game')).toBeVisible()
 })
 

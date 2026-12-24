@@ -10,8 +10,8 @@
 | --- | --- | --- |
 | Game definition | Nine chapters and the quick reference include regiment-scale skirmishers, two fire types, numbered entrances, 1–10 card stats, unknown cover as none, Rest that recovers morale and energy, and a stated move allowance. Supply is retired. | Blind playtesting and later balance review of `playable-3`. |
 | Battle mechanics | A shared Node engine resolves dice, capped movement, fire, charge, leaders, routs and victory from the `period-2` roster. | Paired CLI comparisons and a later approved balance pass. |
-| Player app | Offline rulebook plus army setup, saved-battle list, army colours, rout bar, 1–10 rings, in-place option changes, move allowances, orders, dice and victory. | Independent playtest audit, then a maintainer-approved public release of battle entry on the live site. |
-| Developer app | Desktop playtest view at `/dev.html` and a seeded command-line runner. Production builds omit both. | Unit and cost comparison screens, trial drill-down and a balance baseline. |
+| Player app | Offline rulebook plus a cleaner battle companion: plain copy, full-row targets, one loading skeleton, no accent left borders. | Independent playtest audit, then a maintainer-approved public release of battle entry on the live site. |
+| Developer app | Desktop playtest view at `/dev.html` shows exact stats, versions, allowance math, clock math, hidden rolls and saved state. Production builds omit both. | Unit and cost comparison screens, trial drill-down and a balance baseline. |
 
 **Every change must maintain this record.** Review purpose, direction, goals, shipped behaviour, current milestone, blockers and next steps against the actual diff. Update this file in the same PR, including evidence on the affected IDs. Follow [the maintenance checklist](AGENTS.md#maintain-the-project-record-on-every-change). A specification, fixture, working integration and public release are different milestones.
 
@@ -104,3 +104,4 @@ Read [the screen and engine contracts](docs/gameplay.md) alongside the rows. Dev
 | RULE-012 | done | RULE-011 | Apply playtest movement, Supply and copy revisions | Chapters, reference and design state a calculated inch allowance, retire Supply, and drop blocked-entry as a separate action. |
 | APP-032 | done | APP-031 | Apply playtest battle UX | In-page choices update without a slide. Pause, back to top, obstructed entry, filler lines and duplicated ack text are gone. Pass the phone is centred. [Playtest browser tests](tests/playtest.spec.js) cover the phone flow. |
 | MECH-013 | done | MECH-009 | Audit combat, movement, clock and victory | [Audit tests](tests/engine/audit.test.js) pin allowances, 0–1 bounds, Rest caps, casualty direction, clock direction and 50% victory. Defensive Volley Fire uses the Volley table. Movement willingness uses the stated distance. |
+| APP-033 | done | APP-032 | Apply shared UI design principles | Player and developer screens drop accent left borders, extra copy and routine badges. Lists use full-row targets. One skeleton covers loading. [UI principle tests](tests/ui-principles.spec.js) cover rows, dialogs, axe and CLS. |

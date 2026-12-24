@@ -16,6 +16,8 @@ A later authorised pass the same day numbered entrances 1–4, treated unknown c
 
 A playtest pass the same day restored a march and move allowance: a unit cannot travel unlimited inches. The companion states how many inches the unit can move toward the destination, from unit type, training, energy and casualties. The Supply leader action is retired. Blocked-entry placement is no longer a separate button.
 
+A later interface pass kept the player screens plain: no accent left borders, less copy, full-row list targets, one loading skeleton, and badges only for exceptions such as a risky order. The developer view shows the internal values the player never sees.
+
 The [gameplay plan](gameplay.md) describes screens, contracts and release evidence. [TASKS.md](../TASKS.md) records what has actually shipped. Review both and this purpose on every change. Record approved changes of direction and their reasons here.
 
 ## Established rulings

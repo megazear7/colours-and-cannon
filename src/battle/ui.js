@@ -4,7 +4,7 @@ import {
   resolveSideColors, unitsFor, validateArmy,
 } from '../engine/index.js'
 import { deleteBattle, listBattles, loadBattle, renameBattle, saveSession } from './session.js'
-import { replaceInPlace, routBar, slideReplace, statRing, statusCircle, toggleGroup } from '../ui/widgets.js'
+import { replaceInPlace, routBar, skeleton, slideReplace, statRing, statusCircle, toggleGroup } from '../ui/widgets.js'
 
 const ACTION_LABEL = {
   marchMove: 'March Move', standardMove: 'Standard Move', fastMove: 'Fast Move', rest: 'Rest',
@@ -30,6 +30,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
   let direction = 'forward'
   let lastPageKey = ''
   let painting = Promise.resolve()
+  let loading = false
 
   function freshSetup() {
     return {
@@ -69,14 +70,20 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     session = null
     setup = freshSetup()
     setup.step = 'home'
+    loading = true
+    await paint()
     battles = await listBattles()
+    loading = false
     await paint()
   }
 
   async function showBattles() {
     session = null
     setup.step = 'battles'
+    loading = true
+    await paint()
     battles = await listBattles()
+    loading = false
     renameId = null
     confirmDelete = null
     await paint()
@@ -112,6 +119,9 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
   }
 
   function viewHtml() {
+    if (loading) {
+      return `<section class="battle-shell wrap"><h1>${setup.step === 'battles' ? 'Your battles' : 'Start a battle'}</h1>${skeleton({ rows: 3 })}</section>`
+    }
     if (setup.step === 'home') return homeView()
     if (setup.step === 'battles') return battlesView()
     if (setup.step === 'year') return yearView()
@@ -126,10 +136,8 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     const open = battles.filter(item => !item.winner)
     return `
       <section class="battle-shell wrap">
-        <p class="kicker"><span aria-hidden="true">★</span> Battle companion</p>
         <h1>Start a battle</h1>
-        <p class="lede">Two commanders share one phone. The app keeps time, hidden choices and unit condition while you move the miniatures.</p>
-        ${open.length ? `<p class="note">${open.length} unfinished battle${open.length === 1 ? '' : 's'} on this device.</p>` : ''}
+        ${open.length ? `<p class="note">${open.length} unfinished</p>` : ''}
         <div class="stack">
           <button class="primary" data-setup="new">New battle</button>
           <button class="secondary" data-setup="battles">Your battles</button>
@@ -141,9 +149,8 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
   function battlesView() {
     return `
       <section class="battle-shell wrap">
-        <p class="kicker">Saved on this device</p>
         <h1>Your battles</h1>
-        ${battles.length ? `<div class="battle-list">${battles.map(battleCard).join('')}</div>` : '<p class="note">No saved battles yet.</p>'}
+        ${battles.length ? `<div class="list battle-list">${battles.map(battleCard).join('')}</div>` : '<p class="note">No saved battles yet.</p>'}
         <div class="stack">
           <button class="primary" data-setup="new">New battle</button>
           <button class="secondary" data-setup="home">Back</button>
@@ -158,22 +165,20 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     const red = armyById(battle.armies?.red?.armyId)?.name || 'Second army'
     const status = battle.winner ? (battle.winner === 'draw' ? 'Draw' : `${armyById(battle.armies?.[battle.winner]?.armyId)?.name || 'Winner'} won`) : battle.phase
     const when = battle.updatedAt ? new Date(battle.updatedAt).toLocaleString() : 'Unknown'
-    return `<article class="saved-battle" data-battle="${battle.battleId}">
-      <header>
-        <strong>${escapeHtml(battle.name || `${battle.year} ${blue} vs ${red}`)}</strong>
-        <span>${status}</span>
-      </header>
-      <p>${battle.year} · ${blue} vs ${red}</p>
-      <p>Battle clock ${hours} h ${minutes} min · Last played ${when}</p>
-      ${renameId === battle.battleId ? `<label class="field">Battle name
+    const title = escapeHtml(battle.name || `${battle.year} ${blue} vs ${red}`)
+    return `<article class="list-row saved-battle" data-battle="${battle.battleId}">
+      <button class="list-row-main" data-resume="${battle.battleId}">
+        <strong>${title}</strong>
+        <span>${hours} h ${minutes} min · ${status}</span>
+      </button>
+      ${renameId === battle.battleId ? `<label class="field">Name
         <input data-rename-field="${battle.battleId}" maxlength="48" value="${escapeHtml(battle.name || '')}">
       </label>
       <button class="primary" data-rename-save="${battle.battleId}">Save name</button>` : ''}
-      ${confirmDelete === battle.battleId ? `<p class="warn">Delete this battle? This cannot be undone.</p>
+      ${confirmDelete === battle.battleId ? `<p class="warn">Delete this battle?</p>
         <button class="primary" data-delete-confirm="${battle.battleId}">Delete battle</button>
-        <button class="secondary" data-setup="battles">Keep battle</button>` : `
-        <div class="row-actions">
-          <button class="primary" data-resume="${battle.battleId}">Resume</button>
+        <button class="secondary" data-setup="battles">Keep</button>` : `
+        <div class="list-row-actions">
           <button class="secondary" data-rename="${battle.battleId}">Rename</button>
           <button class="secondary" data-delete="${battle.battleId}">Delete</button>
         </div>`}
@@ -186,7 +191,6 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     if (!armies.some(army => army.id === setup.redArmyId)) setup.redArmyId = armies[1]?.id || armies[0]?.id
     return `
       <section class="battle-shell wrap">
-        <p class="kicker">Setup</p>
         <h1>Year and sides</h1>
         ${toggleGroup({
           name: 'year',
@@ -209,14 +213,12 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
   function sidePick(side, selected, armies) {
     const colors = colorsForSetup()
     const color = colors[side]?.color
-    return `<div class="side-pick" style="border-color:${color}">
+    return `<div class="side-pick">
       <h2>${sideName(side)}</h2>
-      ${toggleGroup({
-        name: `${side}-army`,
-        legend: 'Army',
-        selected,
-        options: armies.map(army => ({ value: army.id, label: army.name })),
-      })}
+      <div class="list" role="radiogroup" aria-label="${sideName(side)} army">
+        ${armies.map(army => `<button type="button" class="list-row ${army.id === selected ? 'on' : ''}" role="radio"
+          aria-checked="${army.id === selected}" data-toggle="${side}-army" data-value="${army.id}">${army.name}</button>`).join('')}
+      </div>
     </div>`
   }
 
@@ -225,7 +227,6 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
       <section class="battle-shell wrap pass-screen">
         <p class="kicker">Pass the phone</p>
         <h1>Pass to ${sideName(side)}</h1>
-        ${reason ? `<p>${reason}</p>` : ''}
         <div class="stack">
           <button class="primary" data-setup="ready-army">I’m ready</button>
         </div>
@@ -244,21 +245,21 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     const color = colorsForSetup()[setup.owner]?.color
     return `
       <section class="battle-shell wrap">
-        <p class="kicker">${sideName(setup.owner)} · private</p>
         <h1>Build the army</h1>
-        <p>Standard battle: 100 points. Choose 2–3 leaders. Skirmishers are independent units, distinct from foot regiments.</p>
-        <p class="budget ${hundredths > ARMY_BUDGET_HUNDREDTHS ? 'over' : ''}">Army total ${displayCost(hundredths)} of 100</p>
+        <p class="budget ${hundredths > ARMY_BUDGET_HUNDREDTHS ? 'over' : ''}">${displayCost(hundredths)} of 100</p>
         <h2>Leaders</h2>
-        <div class="choice-grid">
+        <div class="list">
           ${leaders.map(leader => `
-            <button class="choice ${draftArmy.leaders.includes(leader.id) ? 'on' : ''}" data-leader="${leader.id}">
-              <strong>${leader.name}</strong>
-              <div class="rings">
+            <button class="list-row choice ${draftArmy.leaders.includes(leader.id) ? 'on' : ''}" data-leader="${leader.id}" aria-pressed="${draftArmy.leaders.includes(leader.id)}">
+              <span class="list-row-main">
+                <strong>${leader.name}</strong>
+                <span>${displayCost(leader.costHundredths)} pts</span>
+              </span>
+              <span class="rings">
                 ${statRing('Lead', leader.leadership, color)}
                 ${statRing('Strat', leader.strategy, color)}
                 ${statRing('Courage', leader.courage, color)}
-              </div>
-              <span>${displayCost(leader.costHundredths)} pts</span>
+              </span>
             </button>`).join('')}
         </div>
         <h2>Starting conditions</h2>
@@ -270,18 +271,11 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
         <div class="roster-list">
         ${units.map(unit => {
           const count = draftArmy.units[unit.id] || 0
-          return `<article class="roster-card">
-            <div>
+          return `<article class="list-row roster-card">
+            <button class="list-row-main" data-unit="${unit.id}" data-delta="1" ${count >= unit.limit ? 'disabled' : ''}>
               <strong>${unit.name}</strong>
-              <span class="type-pill">${unit.type === 'skirmisher' ? 'Independent skirmishers' : unit.type === 'foot' ? 'Foot regiment' : unit.type}</span>
-              <div class="rings">
-                ${statRing('Br', unit.bravery, color)}
-                ${statRing('Tr', unit.training, color)}
-                ${statRing('Rg', unit.ranged, color)}
-                ${statRing('Mel', unit.melee, color)}
-              </div>
-              <p>${displayCost(unit.costHundredths)} pts · limit ${unit.limit}</p>
-            </div>
+              <span class="type-label">${displayCost(unit.costHundredths)} pts · ${count} of ${unit.limit}</span>
+            </button>
             <div class="stepper">
               <button data-unit="${unit.id}" data-delta="-1" ${count <= 0 ? 'disabled' : ''}>−</button>
               <span>${count}</span>
@@ -302,9 +296,8 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     const check = validateArmy(draftArmy, setup.year)
     return `
       <section class="battle-shell wrap">
-        <p class="kicker">${sideName(setup.owner)} · review</p>
         <h1>Confirm the army</h1>
-        <p>Total ${displayCost(check.hundredths)} points. Costs are stored to the hundredth and rounded up only for display.</p>
+        <p>${displayCost(check.hundredths)} points</p>
         <ul>${draftArmy.leaders.map(id => `<li>${leadersFor(draftArmy.armyId, setup.year).find(l => l.id === id)?.name}</li>`).join('')}</ul>
         <ul>${Object.entries(draftArmy.units).filter(([, n]) => n).map(([id, n]) => `<li>${n} × ${unitsFor(draftArmy.armyId, setup.year).find(u => u.id === id)?.name}</li>`).join('')}</ul>
         <div class="stack">
@@ -355,7 +348,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     if (!prompt) return '<p>Waiting.</p>'
     if (prompt.kind === 'entrances') {
       return `<h1>Secret entrances</h1>
-        <p>Assign entrance 1–4 to every unit. Roads are preferred.</p>
+        <p>Choose an entrance for every unit.</p>
         ${prompt.units.map(unit => `<div class="entrance-row">
           <strong>${unit.label}</strong>
           ${toggleGroup({
@@ -372,8 +365,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     if (prompt.kind === 'entry') {
       const allowance = prompt.allowance ?? prompt.suggested
       return `<h1>${prompt.title}</h1>
-        <p>Entrance <strong>${prompt.entrance}</strong>.</p>
-        <p class="allowance">The unit can move ${allowance} inches toward the destination.</p>
+        <p class="allowance">Entrance ${prompt.entrance}. Can move ${allowance} inches.</p>
         ${measureField('distanceInches', Math.min(prompt.suggested ?? allowance, allowance), 'inches', 1, allowance)}
         <div class="stack">
           <button class="primary" data-play="enter">Complete entry</button>
@@ -393,14 +385,14 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
           ${prompt.actions.map(action => `
             <button class="choice ${action.available ? '' : 'off'}" data-order="${action.id}" ${action.available ? '' : 'disabled'}>
               <strong>${ACTION_LABEL[action.id]}</strong>
-              <span>${action.available ? (action.risky ? 'Available, but risky' : 'Available') : action.reason}</span>
+              <span>${action.available ? (action.risky ? '<span class="badge">Risky</span>' : '') : action.reason}</span>
             </button>`).join('')}
         </div>`
     }
     if (prompt.kind === 'facts') return factsView(prompt)
     if (prompt.kind === 'dice') {
       return `<h1>Dice</h1>
-        <p>Enter a physical 2d6 total or roll on the phone. The third die stays hidden.</p>
+        <p>Enter 2d6 or roll.</p>
         ${measureField('playerTotal', 7, '2d6 total', 2, 12, 1)}
         <div class="stack">
           <button class="primary" data-play="dice-physical">Use this total</button>
@@ -409,7 +401,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     }
     if (prompt.kind === 'defend') {
       return `<h1>Defensive fire</h1>
-        <p>${prompt.charger} is charging. Distance ${prompt.distance} inches. You may fire or decline.</p>
+        <p>${prompt.charger} charges from ${prompt.distance} inches.</p>
         <div class="stack">
           <button class="primary" data-defend="lightFire">Light Fire</button>
           <button class="primary" data-defend="volleyFire">Volley Fire</button>
@@ -418,8 +410,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     }
     if (prompt.kind === 'ack') {
       const line = prompt.instruction || prompt.publicText || ''
-      return `<h1>On the table</h1>
-        <p class="instruction">${line}</p>
+      return `<h1>${line}</h1>
         <div class="stack">
           <button class="primary" data-play="ack">Done</button>
         </div>`
@@ -432,7 +423,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     if (['marchMove', 'standardMove', 'fastMove'].includes(action)) {
       const allowance = prompt.allowance ?? prompt.suggested
       return `<h1>${ACTION_LABEL[action]}</h1>
-        <p class="allowance">The unit can move ${allowance} inches toward the destination.</p>
+        <p class="allowance">Can move ${allowance} inches.</p>
         ${measureField('distanceInches', Math.min(prompt.suggested ?? allowance, allowance), 'inches', 0, allowance)}
         ${action === 'marchMove' ? `<button type="button" class="toggle ${draft.pathClear === false ? '' : 'on'}" data-flag="pathClear" aria-pressed="${draft.pathClear !== false}">The whole path is clear of obstruction</button>` : ''}
         <div class="stack">
@@ -456,7 +447,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
       if (!draft.facing) draft.facing = 'frontal'
       const allowance = prompt.allowance ?? prompt.suggested
       return `<h1>Charge</h1>
-        <p class="allowance">The unit can move ${allowance} inches toward the destination.</p>
+        <p class="allowance">Can move ${allowance} inches.</p>
         ${targetPick(prompt.enemies, 'targetId')}
         ${measureField('distanceInches', Math.min(prompt.suggested ?? allowance, allowance), 'inches', 1, allowance)}
         ${toggleGroup({ name: 'facing', legend: 'Facing', selected: draft.facing, options: [
@@ -520,7 +511,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     return `<article class="unit-card" data-unit-card="${unit.id}">
       <header>
         <strong>${unit.label}</strong>
-        <span class="type-pill">${unit.type === 'skirmisher' ? 'Skirmishers' : unit.type === 'foot' ? 'Foot regiment' : unit.type}</span>
+        <span class="type-label">${unit.type === 'skirmisher' ? 'Skirmishers' : unit.type === 'foot' ? 'Foot' : unit.type}</span>
       </header>
       <div class="circles">
         ${statusCircle('Morale', unit.morale, false)}
@@ -558,7 +549,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     <section class="battle-shell wrap">
       <h1>${winner}</h1>
       <p>${view.endReason}</p>
-      <p>Battle time ${view.clock.hours} h ${view.clock.minutes} min.</p>
+      <p>${view.clock.hours} h ${view.clock.minutes} min</p>
       <div class="stack">
         <button class="primary" data-play="exit">Return to the rulebook</button>
         <button class="secondary" data-setup="battles">Your battles</button>

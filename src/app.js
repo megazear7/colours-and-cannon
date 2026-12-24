@@ -162,6 +162,7 @@ function showPanel(name) {
   panel.innerHTML = `<div class="panel-heading"><h2 id="panel-title">${title}</h2>
     <button aria-label="Close" data-close autofocus>${icon('x')}</button></div><div class="panel-body">${body}</div>`
   drawIcons()
+  // One dialog only. Switching panels replaces this dialog; it never opens a second one.
   if (!panel.open) panel.showModal()
   panel.querySelector('[data-close]').focus({preventScroll:true})
   panel.scrollTop = 0

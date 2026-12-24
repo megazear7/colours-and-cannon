@@ -10,7 +10,7 @@ Developer tools stay out of the production player build and the offline cache.
 npm run dev
 ```
 
-Open `/dev.html`. The left panel shows exact 0–1 values, percentages, both armies, the seed, the hidden die and the engine log. The right pane is the normal player view. The layout is desktop-only.
+Open `/dev.html`. The left panel shows exact 0–1 values, percentages, schema and model versions, seed and RNG state, pending facts, move-allowance math, clock math, hidden dice, history and the engine log. The right pane is the normal player view. The layout is desktop-only.
 
 `?dev=1` on the player site does not enable this panel. Production `dist/` contains only `index.html`.
 

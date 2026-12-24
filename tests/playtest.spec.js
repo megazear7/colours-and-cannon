@@ -81,13 +81,13 @@ test('in-page choices do not slide, and playtest removals stay gone', async ({ p
 
   await ready(page)
   await expect(page.getByRole('button', { name: 'Complete entry' })).toBeVisible()
-  await expect(page.getByText(/The unit can move \d+ inches toward the destination/)).toBeVisible()
+  await expect(page.getByText(/Can move \d+ inches/)).toBeVisible()
   await expect(page.getByRole('button', { name: /obstructed/i })).toHaveCount(0)
   await expect(page.getByText(/enter with a march move/i)).toHaveCount(0)
   await page.getByRole('button', { name: '+1' }).click()
   await expect(page.locator('.slide-in, .slide-out')).toHaveCount(0)
   await page.getByRole('button', { name: 'Complete entry' }).click()
-  await expect(page.locator('.instruction')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Done' })).toBeVisible()
   await expect(page.getByText(/entered at entrance/i)).toHaveCount(0)
   await page.getByRole('button', { name: 'Done' }).click()
 

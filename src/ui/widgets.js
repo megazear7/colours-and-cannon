@@ -1,5 +1,12 @@
 import { displayTen, statFill, statusBand } from '../engine/numbers.js'
 
+/** One shared loading placeholder. Use this everywhere content is still arriving. */
+export function skeleton({ rows = 3, label = 'Loading' } = {}) {
+  return `<div class="skeleton" role="status" aria-live="polite" aria-label="${label}">
+    ${Array.from({ length: rows }, () => '<span class="skeleton-row"></span>').join('')}
+  </div>`
+}
+
 export function toggleGroup({ name, legend, options, selected, labelledBy }) {
   return `<fieldset class="toggle-set" ${labelledBy ? `aria-labelledby="${labelledBy}"` : ''}>
     ${legend ? `<legend>${legend}</legend>` : ''}
